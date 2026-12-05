@@ -22,6 +22,7 @@ class TestProjectFromSalesOrder(IntegrationTestCase):
 		cls.item = cls.make(
 			"Item",
 			"PFS-SERVICE",
+			item_code="PFS-SERVICE",
 			item_name="PFS Service",
 			item_group=frappe.get_all("Item Group", {"is_group": 0}, pluck="name")[0],
 			is_stock_item=0,
@@ -84,7 +85,7 @@ class TestProjectFromSalesOrder(IntegrationTestCase):
 			disabled=1,
 			tasks=[{"task": self.task.name, "subject": self.task.subject}],
 		)
-		so = frappe._dict(project_template=template.name, items=[])
+		so = frappe.get_doc({"doctype": "Sales Order", "project_template": template.name})
 		settings = frappe._dict(default_project_template=None)
 
 		self.assertIsNone(resolve_template(so, settings))
