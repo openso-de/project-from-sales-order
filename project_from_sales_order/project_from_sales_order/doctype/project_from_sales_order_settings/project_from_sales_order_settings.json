@@ -1,0 +1,78 @@
+{
+ "actions": [],
+ "creation": "2026-12-06 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "enabled",
+  "default_project_template",
+  "column_break_project",
+  "project_type",
+  "costing_basis",
+  "share_with_creator"
+ ],
+ "fields": [
+  {
+   "default": "0",
+   "description": "Create a project for every submitted sales order that has a project template.",
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Enabled"
+  },
+  {
+   "description": "Used when neither the sales order nor its quotation names a template.",
+   "fieldname": "default_project_template",
+   "fieldtype": "Link",
+   "label": "Default Project Template",
+   "options": "Project Template"
+  },
+  {
+   "fieldname": "column_break_project",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Leave empty to keep the project type of the project template.",
+   "fieldname": "project_type",
+   "fieldtype": "Link",
+   "label": "Project Type",
+   "options": "Project Type"
+  },
+  {
+   "default": "Net Total",
+   "description": "Which sales order total becomes the estimated costing of the project.",
+   "fieldname": "costing_basis",
+   "fieldtype": "Select",
+   "label": "Estimated Costing From",
+   "options": "Net Total\nGrand Total"
+  },
+  {
+   "default": "1",
+   "description": "Give the user who submitted the order read access to the created project.",
+   "fieldname": "share_with_creator",
+   "fieldtype": "Check",
+   "label": "Share With The User Who Submitted"
+  }
+ ],
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-12-06 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Project From Sales Order",
+ "name": "Project From Sales Order Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

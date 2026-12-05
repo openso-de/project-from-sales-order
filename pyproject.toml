@@ -1,0 +1,27 @@
+[project]
+name = "project_from_sales_order"
+authors = [
+    { name = "openso", email = "admin@openso.de" }
+]
+description = "Creates the project from a sales order's project template, with its tasks."
+requires-python = ">=3.10"
+readme = "README.md"
+dynamic = ["version"]
+dependencies = [
+    # frappe and erpnext are installed and managed by bench.
+]
+
+[build-system]
+requires = ["flit_core >=3.4,<4"]
+build-backend = "flit_core.buildapi"
+
+[tool.bench]
+title = "Project From Sales Order"
+publisher = "openso"
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["F", "E", "W", "I", "UP", "B"]
