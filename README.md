@@ -1,17 +1,22 @@
 # Project From Sales Order
 
-Creates the project for a submitted sales order, using a **project template** — so the
+Creates the project for a submitted sales order, using a **project template** -- so the
 project starts with its tasks instead of starting empty.
 
-ERPNext has no link between a sales order and a project template. Its *Create → Project*
+ERPNext has no link between a sales order and a project template. Its *Create -> Project*
 button copies the header fields but leaves the template empty, and a template set later
 never creates tasks: `Project.after_insert` is the only entry point. This app closes
 exactly that gap.
 
+## Requirements
+
+ERPNext v15 or newer on the bench. The app declares ERPNext as a dependency, so
+`bench get-app` resolves it.
+
 ## Install
 
 ```bash
-bench get-app https://github.com/openso/project-from-sales-order
+bench get-app https://git.openso.de/openso/project-from-sales-order
 bench --site your.site install-app project_from_sales_order
 bench --site your.site migrate
 ```
@@ -20,7 +25,7 @@ The app installs switched off. Nothing happens until you turn it on.
 
 ## Configure
 
-1. **Project From Sales Order Settings** → `Enabled`.
+1. **Project From Sales Order Settings** -> `Enabled`.
 2. Optional: a **Default Project Template**, used when the order names none.
 3. Pick a **Project Template** on the quotation (the field is added by the app).
 
@@ -54,12 +59,21 @@ template simply stays an order.
 ## Compatibility
 
 ERPNext v15, v16 and v17. The app touches only the sales order hook, three stable field
-names and its own custom fields — no monkeypatching, no core overrides.
+names and its own custom fields -- no monkeypatching, no core overrides.
 
 The tests cover the full path:
 
 ```bash
+bench --site your.site set-config allow_tests true
 bench --site your.site run-tests --app project_from_sales_order
+```
+
+## Re-run by hand
+
+If a job failed, the creation can be repeated safely -- it never duplicates a project:
+
+```bash
+bench --site your.site execute project_from_sales_order.api.create_project --args "['SALES-ORD-2026-00001']"
 ```
 
 ## License
