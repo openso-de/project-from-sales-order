@@ -16,7 +16,7 @@ ERPNext v15 or newer on the bench. The app declares ERPNext as a dependency, so
 ## Install
 
 ```bash
-bench get-app https://git.openso.de/openso/project-from-sales-order
+bench get-app https://github.com/openso-de/project-from-sales-order
 bench --site your.site install-app project_from_sales_order
 bench --site your.site migrate
 ```
