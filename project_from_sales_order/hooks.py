@@ -16,5 +16,5 @@ doc_events = {
 }
 
 # The "Project Template" link fields on Quotation and Sales Order.
-after_install = "project_from_sales_order.install.sync_fields"
+after_install = "project_from_sales_order.install.after_install"
 after_migrate = "project_from_sales_order.install.sync_fields"

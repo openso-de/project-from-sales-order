@@ -1,4 +1,4 @@
-"""Ship the two link fields the app needs."""
+"""Ship the two link fields the app needs and turn the app on once."""
 
 import frappe
 from frappe.custom.doctype.custom_field.custom_field import create_custom_field
@@ -27,3 +27,9 @@ def sync_fields():
 				"insert_after": insert_after,
 			},
 		)
+
+
+def after_install():
+	"""A new site starts with the switch on; a later manual off stays off."""
+	sync_fields()
+	frappe.db.set_single_value("Project From Sales Order Settings", "enabled", 1)

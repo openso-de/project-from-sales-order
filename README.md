@@ -21,11 +21,13 @@ bench --site your.site install-app project_from_sales_order
 bench --site your.site migrate
 ```
 
-The app installs switched off. Nothing happens until you turn it on.
+A new site starts with the switch on. An upgrade or migration does not touch it: if you
+turn it off, it stays off. An existing site that already had the app installed keeps
+its current value.
 
 ## Configure
 
-1. **Project From Sales Order Settings** -> `Enabled`.
+1. **Project From Sales Order Settings** -> `Enabled` (on for a new install).
 2. Optional: a **Default Project Template**, used when the order names none.
 3. Pick a **Project Template** on the quotation (the field is added by the app).
 
