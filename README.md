@@ -72,6 +72,8 @@ bench --site your.site run-tests --app project_from_sales_order
 
 Bump `__version__` in `project_from_sales_order/__init__.py`, then push a tag. The
 checks run first; on success the release is created with the new commits as notes.
+Released versions are listed at
+<https://git.openso.de/openso/project-from-sales-order/releases>.
 
 ```bash
 git tag v0.1.0
