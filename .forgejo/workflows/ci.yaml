@@ -1,0 +1,163 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+
+# Fetch in a run step. actions/checkout still runs `git config --local` after
+# the step, and on this runner that exits 128 with "not in a git directory".
+# GITHUB_SERVER_URL is http://forgejo:3000, which the job container cannot
+# open. Clone the public address. The token is a one-shot http.extraheader
+# and is not written to .git/config.
+
+jobs:
+  checks:
+    runs-on: docker
+    steps:
+      - name: Checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset GIT_DIR GIT_WORK_TREE
+          rm -rf .git
+          git init -q
+          git remote add origin "https://git.openso.de/${GITHUB_REPOSITORY}.git"
+          if [[ -z "${GITHUB_TOKEN:-}" ]]; then
+            printf 'error missing GITHUB_TOKEN\n' >&2
+            exit 1
+          fi
+          basic="$(printf 'x-access-token:%s' "${GITHUB_TOKEN}" | base64 | tr -d '\n')"
+          if [[ -n "${GITHUB_HEAD_REF:-}" ]]; then
+            refspec="+refs/heads/${GITHUB_HEAD_REF}:refs/remotes/origin/ci"
+          else
+            refspec="+${GITHUB_REF}:refs/remotes/origin/ci"
+          fi
+          git -c "http.extraheader=AUTHORIZATION: basic ${basic}" fetch --depth=1 origin "${refspec}"
+          git -c advice.detachedHead=false checkout --force refs/remotes/origin/ci
+          git rev-parse --verify HEAD >/dev/null
+      - name: Install ruff
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$(uname -m)" in
+            x86_64) target="x86_64-unknown-linux-gnu" ;;
+            aarch64 | arm64) target="aarch64-unknown-linux-gnu" ;;
+            *)
+              printf 'error unsupported architecture: %s\n' "$(uname -m)" >&2
+              exit 1
+              ;;
+          esac
+          curl -fsSL --retry 3 --retry-delay 2 \
+            -o "/tmp/ruff-${target}.tar.gz" \
+            "https://github.com/astral-sh/ruff/releases/download/0.17.6/ruff-${target}.tar.gz"
+          tar -xzf "/tmp/ruff-${target}.tar.gz" -C /tmp
+          printf '/tmp/ruff-%s\n' "${target}" >> "${GITHUB_PATH}"
+      - name: Lint
+        shell: bash
+        run: |
+          set -euo pipefail
+          ruff check .
+          ruff format --check .
+      - name: Compile and validate JSON
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m compileall -q project_from_sales_order
+          python3 - <<'PY'
+          import json
+          import pathlib
+          import sys
+
+          errors = []
+          for path in pathlib.Path(".").rglob("*.json"):
+              if ".git" in path.parts:
+                  continue
+              try:
+                  json.loads(path.read_text(encoding="utf-8"))
+              except ValueError as error:
+                  errors.append(f"{path}: {error}")
+          print("\n".join(errors), file=sys.stderr)
+          sys.exit(1 if errors else 0)
+          PY
+
+  release:
+    runs-on: docker
+    needs: checks
+    if: startsWith(github.ref, 'refs/tags/v')
+    steps:
+      - name: Checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset GIT_DIR GIT_WORK_TREE
+          rm -rf .git
+          git init -q
+          git remote add origin "https://git.openso.de/${GITHUB_REPOSITORY}.git"
+          if [[ -z "${GITHUB_TOKEN:-}" ]]; then
+            printf 'error missing GITHUB_TOKEN\n' >&2
+            exit 1
+          fi
+          basic="$(printf 'x-access-token:%s' "${GITHUB_TOKEN}" | base64 | tr -d '\n')"
+          # Release notes need the history and the previous tag, so no --depth.
+          git -c "http.extraheader=AUTHORIZATION: basic ${basic}" fetch origin \
+            "+refs/heads/*:refs/remotes/origin/*" "+refs/tags/*:refs/tags/*"
+          git -c advice.detachedHead=false checkout --force "${GITHUB_SHA}"
+          git rev-parse --verify HEAD >/dev/null
+      - name: Create release
+        shell: bash
+        run: |
+          set -euo pipefail
+          api="https://git.openso.de/api/v1/repos/${GITHUB_REPOSITORY}"
+          auth="Authorization: token ${GITHUB_TOKEN}"
+
+          notes="$(mktemp)"
+          previous="$(git describe --tags --abbrev=0 --match 'v*' "${GITHUB_SHA}^" 2>/dev/null || true)"
+          if [[ -n "${previous}" ]]; then
+            {
+              printf '## Changes since %s\n\n' "${previous}"
+              git log --no-merges --pretty=format:'- %s (%h)' "${previous}..${GITHUB_SHA}"
+              printf '\n\n**Full changelog:** https://git.openso.de/%s/compare/%s...%s\n' \
+                "${GITHUB_REPOSITORY}" "${previous}" "${GITHUB_REF_NAME}"
+            } > "${notes}"
+          else
+            {
+              printf '## Changes\n\n'
+              git log --no-merges --pretty=format:'- %s (%h)' "${GITHUB_SHA}"
+              printf '\n'
+            } > "${notes}"
+          fi
+
+          status="$(curl -sS -o /dev/null -w '%{http_code}' -H "${auth}" \
+            "${api}/releases/tags/${GITHUB_REF_NAME}")"
+          if [[ "${status}" == "200" ]]; then
+            printf 'release %s already exists\n' "${GITHUB_REF_NAME}"
+            exit 0
+          fi
+
+          payload="$(NOTES="${notes}" TAG="${GITHUB_REF_NAME}" SHA="${GITHUB_SHA}" python3 - <<'PY'
+          import json
+          import os
+
+          tag = os.environ["TAG"]
+          print(json.dumps({
+              "tag_name": tag,
+              "target_commitish": os.environ["SHA"],
+              "name": tag,
+              "body": open(os.environ["NOTES"], encoding="utf-8").read(),
+              "prerelease": "-" in tag,
+          }))
+          PY
+          )"
+
+          status="$(curl -sS -o /tmp/release.json -w '%{http_code}' -X POST \
+            -H "${auth}" -H 'Content-Type: application/json' \
+            -d "${payload}" "${api}/releases")"
+          if [[ "${status}" != "201" ]]; then
+            cat /tmp/release.json >&2
+            exit 1
+          fi
+          printf 'created release %s\n' "${GITHUB_REF_NAME}"

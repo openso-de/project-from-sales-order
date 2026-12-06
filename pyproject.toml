@@ -25,3 +25,8 @@ target-version = "py310"
 
 [tool.ruff.lint]
 select = ["F", "E", "W", "I", "UP", "B"]
+# Frappe code is tab-indented.
+ignore = ["W191"]
+
+[tool.ruff.format]
+indent-style = "tab"

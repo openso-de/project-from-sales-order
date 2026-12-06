@@ -68,6 +68,16 @@ bench --site your.site set-config allow_tests true
 bench --site your.site run-tests --app project_from_sales_order
 ```
 
+## Release
+
+Bump `__version__` in `project_from_sales_order/__init__.py`, then push a tag. The
+checks run first; on success the release is created with the new commits as notes.
+
+```bash
+git tag v0.1.0
+git push origin v0.1.0
+```
+
 ## Re-run by hand
 
 If a job failed, the creation can be repeated safely -- it never duplicates a project:
